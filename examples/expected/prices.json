@@ -1,0 +1,295 @@
+{
+  "status": "success",
+  "summary": {
+    "old_rows": 36,
+    "new_rows": 37,
+    "changed": 6,
+    "added": 3,
+    "removed": 2,
+    "unchanged": 28,
+    "field_changes": 10
+  },
+  "changes": [
+    {
+      "key": [
+        "00001"
+      ],
+      "field": "price",
+      "before": 500,
+      "after": 550,
+      "delta": 50,
+      "percent": 0.1,
+      "info": {
+        "name": "Дверная ручка, вариант 1, сатин",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00001"
+      ],
+      "field": "stock",
+      "before": 20,
+      "after": 12,
+      "delta": -8,
+      "percent": null,
+      "info": {
+        "name": "Дверная ручка, вариант 1, сатин",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00001"
+      ],
+      "field": "finish",
+      "before": "матовое",
+      "after": "сатин",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "name": "Дверная ручка, вариант 1, сатин",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00002"
+      ],
+      "field": "price",
+      "before": 800,
+      "after": 720,
+      "delta": -80,
+      "percent": -0.1,
+      "info": {
+        "name": "Дверная ручка, вариант 2",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00007"
+      ],
+      "field": "stock",
+      "before": 4,
+      "after": 10,
+      "delta": 6,
+      "percent": null,
+      "info": {
+        "name": "Мебельная ручка, вариант 1",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00007"
+      ],
+      "field": "available",
+      "before": "2026-12-03",
+      "after": "2026-12-08",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "name": "Мебельная ручка, вариант 1",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00012"
+      ],
+      "field": "finish",
+      "before": "матовое",
+      "after": "полированное",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "name": "Мебельная ручка, вариант 6",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00018"
+      ],
+      "field": "price",
+      "before": 0,
+      "after": 50,
+      "delta": 50,
+      "percent": null,
+      "info": {
+        "name": "Крючок, вариант 6",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00018"
+      ],
+      "field": "stock",
+      "before": 0,
+      "after": 5,
+      "delta": 5,
+      "percent": null,
+      "info": {
+        "name": "Крючок, вариант 6",
+        "brand": "Форма"
+      }
+    },
+    {
+      "key": [
+        "00024"
+      ],
+      "field": "reserve",
+      "before": 0,
+      "after": null,
+      "delta": null,
+      "percent": null,
+      "info": {
+        "name": "Петля, вариант 6",
+        "brand": "Форма"
+      }
+    }
+  ],
+  "added": [
+    {
+      "sku": "00037",
+      "name": "Дверная ручка, вариант 7",
+      "brand": "Форма",
+      "price": 650,
+      "stock": 14,
+      "finish": "сатин",
+      "available": "2026-12-10",
+      "reserve": null
+    },
+    {
+      "sku": "00038",
+      "name": "Крючок, вариант 7",
+      "brand": "Форма",
+      "price": 190,
+      "stock": 32,
+      "finish": "матовое",
+      "available": "2026-12-10",
+      "reserve": 4
+    },
+    {
+      "sku": "00039",
+      "name": "Крепёжный комплект, вариант 7",
+      "brand": "Форма",
+      "price": 320,
+      "stock": 9,
+      "finish": "оцинкованное",
+      "available": "2026-12-12",
+      "reserve": null
+    }
+  ],
+  "removed": [
+    {
+      "sku": "00035",
+      "name": "Крепёжный комплект, вариант 5",
+      "brand": "Форма",
+      "price": 450,
+      "stock": 45,
+      "finish": "матовое",
+      "available": "2026-12-01",
+      "reserve": null
+    },
+    {
+      "sku": "00036",
+      "name": "Крепёжный комплект, вариант 6",
+      "brand": "Форма",
+      "price": 460,
+      "stock": 46,
+      "finish": "матовое",
+      "available": "2026-12-01",
+      "reserve": null
+    }
+  ],
+  "unchanged_keys": [
+    [
+      "00003"
+    ],
+    [
+      "00004"
+    ],
+    [
+      "00005"
+    ],
+    [
+      "00006"
+    ],
+    [
+      "00008"
+    ],
+    [
+      "00009"
+    ],
+    [
+      "00010"
+    ],
+    [
+      "00011"
+    ],
+    [
+      "00013"
+    ],
+    [
+      "00014"
+    ],
+    [
+      "00015"
+    ],
+    [
+      "00016"
+    ],
+    [
+      "00017"
+    ],
+    [
+      "00019"
+    ],
+    [
+      "00020"
+    ],
+    [
+      "00021"
+    ],
+    [
+      "00022"
+    ],
+    [
+      "00023"
+    ],
+    [
+      "00025"
+    ],
+    [
+      "00026"
+    ],
+    [
+      "00027"
+    ],
+    [
+      "00028"
+    ],
+    [
+      "00029"
+    ],
+    [
+      "00030"
+    ],
+    [
+      "00031"
+    ],
+    [
+      "00032"
+    ],
+    [
+      "00033"
+    ],
+    [
+      "00034"
+    ]
+  ],
+  "diagnostics": []
+}

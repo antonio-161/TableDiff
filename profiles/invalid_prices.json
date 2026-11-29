@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "old": {
+    "sheet": "Мини-прайс",
+    "header_row": 1
+  },
+  "new": {
+    "sheet": "Мини-прайс",
+    "header_row": 1
+  },
+  "fields": [
+    {
+      "id": "sku",
+      "label": "Артикул",
+      "old_column": "Артикул",
+      "new_column": "Артикул",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "price",
+      "label": "Цена",
+      "old_column": "Цена",
+      "new_column": "Цена",
+      "role": "compare",
+      "type": "number"
+    },
+    {
+      "id": "available",
+      "label": "Дата наличия",
+      "old_column": "Дата наличия",
+      "new_column": "Дата наличия",
+      "role": "compare",
+      "type": "date"
+    }
+  ]
+}

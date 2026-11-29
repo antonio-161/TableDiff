@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "old": {
+    "sheet": "Прайс поставщика",
+    "header_row": 1,
+    "last_row": 37
+  },
+  "new": {
+    "sheet": "Актуальный ассортимент",
+    "header_row": 3,
+    "last_row": 40
+  },
+  "fields": [
+    {
+      "id": "sku",
+      "label": "Артикул",
+      "old_column": "Артикул",
+      "new_column": "Код SKU",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "price",
+      "label": "Цена",
+      "old_column": "Оптовая цена",
+      "new_column": "Цена за единицу",
+      "role": "compare",
+      "type": "number",
+      "percent": true
+    },
+    {
+      "id": "stock",
+      "label": "Остаток",
+      "old_column": "Остаток на складе",
+      "new_column": "Доступно, шт.",
+      "role": "compare",
+      "type": "number"
+    },
+    {
+      "id": "finish",
+      "label": "Покрытие",
+      "old_column": "Покрытие",
+      "new_column": "Вариант отделки",
+      "role": "compare",
+      "type": "text"
+    },
+    {
+      "id": "available",
+      "label": "Дата наличия",
+      "old_column": "Дата наличия",
+      "new_column": "Доступно с",
+      "role": "compare",
+      "type": "date"
+    },
+    {
+      "id": "reserve",
+      "label": "Резерв",
+      "old_column": "Резерв, шт.",
+      "new_column": "Забронировано",
+      "role": "compare",
+      "type": "number"
+    },
+    {
+      "id": "name",
+      "label": "Наименование",
+      "old_column": "Наименование",
+      "new_column": "Товар",
+      "role": "info",
+      "type": "text"
+    },
+    {
+      "id": "brand",
+      "label": "Бренд",
+      "old_column": "Марка",
+      "new_column": "Бренд",
+      "role": "info",
+      "type": "text"
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "status": "failed",
+  "report_status": "Сверка не выполнена",
+  "summary": null,
+  "result_sheets": "headers_only",
+  "cli_exit": "nonzero",
+  "cases": [
+    {
+      "name": "prices_duplicate",
+      "scenario": "prices",
+      "error": "duplicate_key",
+      "input": {
+        "cell": "A3",
+        "cell_type": "s",
+        "value": "00001"
+      },
+      "key": [
+        "00001"
+      ],
+      "rows": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "prices_duplicate_trimmed",
+      "scenario": "prices",
+      "error": "duplicate_key",
+      "input": {
+        "cell": "A3",
+        "cell_type": "s",
+        "value": " 00001 "
+      },
+      "key": [
+        "00001"
+      ],
+      "rows": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "prices_empty_key",
+      "scenario": "prices",
+      "error": "empty_key",
+      "input": {
+        "cell": "A2",
+        "cell_type": "n",
+        "value": null
+      }
+    },
+    {
+      "name": "prices_missing_column",
+      "scenario": "prices",
+      "error": "missing_column",
+      "input": {
+        "cell": "B1",
+        "cell_type": "s",
+        "value": "Стоимость"
+      },
+      "missing_header": "Цена"
+    },
+    {
+      "name": "prices_text_number",
+      "scenario": "prices",
+      "error": "invalid_type",
+      "input": {
+        "cell": "B2",
+        "cell_type": "s",
+        "value": "500"
+      }
+    },
+    {
+      "name": "prices_text_date",
+      "scenario": "prices",
+      "error": "invalid_type",
+      "input": {
+        "cell": "C2",
+        "cell_type": "s",
+        "value": "2026-12-01"
+      }
+    },
+    {
+      "name": "prices_numeric_key",
+      "scenario": "prices",
+      "error": "invalid_type",
+      "input": {
+        "cell": "A2",
+        "cell_type": "n",
+        "value": 1
+      },
+      "number_format": "00000"
+    },
+    {
+      "name": "orders_duplicate",
+      "scenario": "orders",
+      "error": "duplicate_key",
+      "input": {
+        "cell": "B3",
+        "cell_type": "s",
+        "value": "01"
+      },
+      "key": [
+        "Z-2601",
+        "01"
+      ],
+      "rows": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "orders_empty_component",
+      "scenario": "orders",
+      "error": "empty_key",
+      "input": {
+        "cell": "B3",
+        "cell_type": "n",
+        "value": null
+      }
+    }
+  ]
+}

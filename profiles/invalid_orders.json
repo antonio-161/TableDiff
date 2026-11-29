@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "old": {
+    "sheet": "Мини-заказы",
+    "header_row": 1,
+    "last_row": 3
+  },
+  "new": {
+    "sheet": "Мини-заказы",
+    "header_row": 1,
+    "last_row": 3
+  },
+  "fields": [
+    {
+      "id": "order_no",
+      "label": "Заказ",
+      "old_column": "Заказ",
+      "new_column": "Заказ",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "line_no",
+      "label": "Позиция",
+      "old_column": "Позиция",
+      "new_column": "Позиция",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "qty",
+      "label": "Количество",
+      "old_column": "Количество",
+      "new_column": "Количество",
+      "role": "compare",
+      "type": "number"
+    }
+  ]
+}

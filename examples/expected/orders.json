@@ -1,0 +1,254 @@
+{
+  "status": "success",
+  "summary": {
+    "old_rows": 24,
+    "new_rows": 25,
+    "changed": 5,
+    "added": 3,
+    "removed": 2,
+    "unchanged": 17,
+    "field_changes": 8
+  },
+  "changes": [
+    {
+      "key": [
+        "Z-2601",
+        "01"
+      ],
+      "field": "qty",
+      "before": 3,
+      "after": 5,
+      "delta": 2,
+      "percent": null,
+      "info": {
+        "buyer": "Ирина",
+        "warehouse": "Север"
+      }
+    },
+    {
+      "key": [
+        "Z-2601",
+        "01"
+      ],
+      "field": "due",
+      "before": "2026-12-11",
+      "after": "2026-12-14",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "buyer": "Ирина",
+        "warehouse": "Север"
+      }
+    },
+    {
+      "key": [
+        "Z-2603",
+        "02"
+      ],
+      "field": "qty",
+      "before": 8,
+      "after": 6,
+      "delta": -2,
+      "percent": null,
+      "info": {
+        "buyer": "Ирина",
+        "warehouse": "Юг"
+      }
+    },
+    {
+      "key": [
+        "Z-2605",
+        "01"
+      ],
+      "field": "due",
+      "before": "2026-12-15",
+      "after": "2026-12-17",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "buyer": "Ирина",
+        "warehouse": "Центр"
+      }
+    },
+    {
+      "key": [
+        "Z-2605",
+        "01"
+      ],
+      "field": "status",
+      "before": "Подтверждён",
+      "after": "Перенесён",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "buyer": "Ирина",
+        "warehouse": "Центр"
+      }
+    },
+    {
+      "key": [
+        "Z-2608",
+        "02"
+      ],
+      "field": "status",
+      "before": "Подтверждён",
+      "after": "В сборке",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "buyer": "Павел",
+        "warehouse": "Юг"
+      }
+    },
+    {
+      "key": [
+        "Z-2610",
+        "01"
+      ],
+      "field": "qty",
+      "before": 21,
+      "after": 24,
+      "delta": 3,
+      "percent": null,
+      "info": {
+        "buyer": "Павел",
+        "warehouse": "Север"
+      }
+    },
+    {
+      "key": [
+        "Z-2610",
+        "01"
+      ],
+      "field": "status",
+      "before": "Подтверждён",
+      "after": "Готов к отгрузке",
+      "delta": null,
+      "percent": null,
+      "info": {
+        "buyer": "Павел",
+        "warehouse": "Север"
+      }
+    }
+  ],
+  "added": [
+    {
+      "order_no": "Z-2603",
+      "line_no": "03",
+      "qty": 4,
+      "due": "2026-12-16",
+      "status": "Подтверждён",
+      "buyer": "Ирина",
+      "warehouse": "Север"
+    },
+    {
+      "order_no": "Z-2613",
+      "line_no": "01",
+      "qty": 12,
+      "due": "2026-12-23",
+      "status": "Подтверждён",
+      "buyer": "Ирина",
+      "warehouse": "Север"
+    },
+    {
+      "order_no": "Z-2613",
+      "line_no": "02",
+      "qty": 7,
+      "due": "2026-12-24",
+      "status": "Подтверждён",
+      "buyer": "Ирина",
+      "warehouse": "Юг"
+    }
+  ],
+  "removed": [
+    {
+      "order_no": "Z-2611",
+      "line_no": "02",
+      "qty": 24,
+      "due": "2026-12-21",
+      "status": "Подтверждён",
+      "buyer": "Ирина",
+      "warehouse": "Юг"
+    },
+    {
+      "order_no": "Z-2612",
+      "line_no": "01",
+      "qty": 25,
+      "due": "2026-12-22",
+      "status": "Подтверждён",
+      "buyer": "Павел",
+      "warehouse": "Север"
+    }
+  ],
+  "unchanged_keys": [
+    [
+      "Z-2601",
+      "02"
+    ],
+    [
+      "Z-2602",
+      "01"
+    ],
+    [
+      "Z-2602",
+      "02"
+    ],
+    [
+      "Z-2603",
+      "01"
+    ],
+    [
+      "Z-2604",
+      "01"
+    ],
+    [
+      "Z-2604",
+      "02"
+    ],
+    [
+      "Z-2605",
+      "02"
+    ],
+    [
+      "Z-2606",
+      "01"
+    ],
+    [
+      "Z-2606",
+      "02"
+    ],
+    [
+      "Z-2607",
+      "01"
+    ],
+    [
+      "Z-2607",
+      "02"
+    ],
+    [
+      "Z-2608",
+      "01"
+    ],
+    [
+      "Z-2609",
+      "01"
+    ],
+    [
+      "Z-2609",
+      "02"
+    ],
+    [
+      "Z-2610",
+      "02"
+    ],
+    [
+      "Z-2611",
+      "01"
+    ],
+    [
+      "Z-2612",
+      "02"
+    ]
+  ],
+  "diagnostics": []
+}

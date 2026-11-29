@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "old": {
+    "sheet": "Заказы на поставку",
+    "header_row": 1,
+    "last_row": 25
+  },
+  "new": {
+    "sheet": "План отгрузок",
+    "header_row": 4,
+    "last_row": 29
+  },
+  "fields": [
+    {
+      "id": "order_no",
+      "label": "Номер заказа",
+      "old_column": "Заказ",
+      "new_column": "Номер заявки",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "line_no",
+      "label": "Позиция",
+      "old_column": "Позиция",
+      "new_column": "Строка заявки",
+      "role": "key",
+      "type": "text"
+    },
+    {
+      "id": "qty",
+      "label": "Количество",
+      "old_column": "Заказано, шт.",
+      "new_column": "Количество к отгрузке",
+      "role": "compare",
+      "type": "number"
+    },
+    {
+      "id": "due",
+      "label": "Дата поставки",
+      "old_column": "Плановая поставка",
+      "new_column": "Ожидаемая дата",
+      "role": "compare",
+      "type": "date"
+    },
+    {
+      "id": "status",
+      "label": "Статус",
+      "old_column": "Статус позиции",
+      "new_column": "Состояние строки",
+      "role": "compare",
+      "type": "text"
+    },
+    {
+      "id": "buyer",
+      "label": "Закупщик",
+      "old_column": "Закупщик",
+      "new_column": "Ответственный",
+      "role": "info",
+      "type": "text"
+    },
+    {
+      "id": "warehouse",
+      "label": "Склад",
+      "old_column": "Склад",
+      "new_column": "Точка приёмки",
+      "role": "info",
+      "type": "text"
+    }
+  ]
+}

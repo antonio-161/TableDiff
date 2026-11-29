@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Виртуальное окружение
+.venv/
+venv/
+
+# Конфиденциальные настройки
+.env
+.env.*
+.envrc
+/.aws/
+/.codex/
+/.agents/
+
+# Среда разработки
+.vscode/
+.idea/
+
+# Временные файлы
+*.tmp
+~$*.xlsx
+.~lock.*#
