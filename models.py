@@ -1,5 +1,6 @@
-"""Общие модели профилей и диагностики TableDiff."""
+"""Общие модели профилей, таблиц и диагностики TableDiff."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -92,8 +93,26 @@ class FormulaCell:
 
 
 type RawCell = CellScalar | ExcelCellError | FormulaCell | None
+
+
+@dataclass(frozen=True)
+class RawRow:
+    number: int
+    cells: Mapping[str, RawCell]
+
+
+@dataclass(frozen=True)
+class RawTable:
+    source: DataSource
+    sheet: str
+    columns: Mapping[str, int]
+    rows: tuple[RawRow, ...]
+    path: str | None = None
+
+
 type KeyPart = str | Decimal | date
 type Key = tuple[KeyPart, ...]
+type NormalizedValue = KeyPart | None
 
 
 @dataclass(frozen=True)
@@ -128,3 +147,10 @@ class ProfileLoadResult:
     @property
     def success(self) -> bool:
         return self.profile is not None
+
+
+@dataclass(frozen=True)
+class NormalizedRecord:
+    key: Key
+    row: int
+    values: Mapping[str, NormalizedValue | InvalidInfo]

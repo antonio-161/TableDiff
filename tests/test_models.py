@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 
+import models
 from models import (
     DataSource,
     Diagnostic,
@@ -87,3 +88,31 @@ def test_diagnostic_can_carry_approved_context_and_raw_values() -> None:
     assert diagnostic.invalid_info.reason.value == "excel_cell_error"
     with pytest.raises(FrozenInstanceError):
         setattr(diagnostic, "row", 3)
+
+
+def test_comparison_models_are_frozen_and_preserve_input() -> None:
+    cells: dict[str, models.RawCell] = {"sku": " 001 ", "price": None}
+    columns = {"sku": 1, "price": 3}
+    row = models.RawRow(4, cells)
+    table = models.RawTable(DataSource.OLD, "Прайс", columns, (row,))
+    values: dict[str, models.NormalizedValue | InvalidInfo] = {
+        "sku": "001",
+        "price": None,
+    }
+    record = models.NormalizedRecord(("001",), 4, values)
+
+    assert table.path is None
+    assert table.columns == {"sku": 1, "price": 3}
+    assert table.rows == (row,)
+    assert row.number == record.row == 4
+    assert row.cells == {"sku": " 001 ", "price": None}
+    assert record.key == ("001",)
+    assert record.values == {"sku": "001", "price": None}
+
+    for model, attribute in (
+        (row, "cells"),
+        (table, "columns"),
+        (record, "values"),
+    ):
+        with pytest.raises(FrozenInstanceError):
+            setattr(model, attribute, {})
