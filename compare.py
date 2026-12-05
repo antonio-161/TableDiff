@@ -1,18 +1,33 @@
-"""Проверка исходных таблиц и построение индексов TableDiff в памяти."""
+"""Проверка таблиц, индексация и расчёты TableDiff в памяти."""
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from decimal import Decimal
+from decimal import (
+    ROUND_HALF_EVEN,
+    Clamped,
+    Context,
+    Decimal,
+    DivisionByZero,
+    FloatOperation,
+    InvalidOperation,
+    Overflow,
+    Underflow,
+)
 from types import MappingProxyType
 
 from models import (
     CellScalar,
+    ChangedRecord,
+    ComparisonData,
+    ComparisonResult,
+    ComparisonSummary,
     DataSource,
     Diagnostic,
     DiagnosticCode,
     DiagnosticSeverity,
     ExcelCellError,
+    FieldChange,
     FieldConfig,
     FieldRole,
     FieldType,
@@ -44,6 +59,153 @@ class _TableIndex:
     # При ошибке структуры число строк с содержимым не определялось.
     non_empty_rows: int | None
     diagnostics: tuple[Diagnostic, ...]
+
+
+def compare_tables(
+    profile: ProfileConfig,
+    old: RawTable,
+    new: RawTable,
+    *,
+    allow_empty_new: bool = False,
+) -> ComparisonResult:
+    """Сверить две таблицы в памяти по проверенному профилю."""
+    if type(allow_empty_new) is not bool:
+        raise TypeError("Для allow_empty_new требуется логическое значение.")
+
+    context = _new_numeric_context()
+    old_index = _build_table_index(profile, old, DataSource.OLD)
+    new_index = _build_table_index(profile, new, DataSource.NEW)
+    diagnostics = [*old_index.diagnostics, *new_index.diagnostics]
+    for table, index in ((old, old_index), (new, new_index)):
+        diagnostics.extend(
+            _empty_source_diagnostics(
+                table, index.non_empty_rows, allow_empty_new
+            )
+        )
+    if any(d.severity is DiagnosticSeverity.ERROR for d in diagnostics):
+        return ComparisonResult(None, tuple(diagnostics))
+
+    old_records = old_index.records
+    new_records = new_index.records
+    if old_records is None or new_records is None:
+        raise RuntimeError("Индекс сверки отсутствует без блокирующей ошибки.")
+
+    compare_fields = tuple(
+        field for field in profile.fields if field.role is FieldRole.COMPARE
+    )
+    info_fields = tuple(
+        field.id for field in profile.fields if field.role is FieldRole.INFO
+    )
+    added: list[NormalizedRecord] = []
+    changed: list[ChangedRecord] = []
+    unchanged: list[Key] = []
+    for key, new_record in new_records.items():
+        old_record = old_records.get(key)
+        if old_record is None:
+            added.append(new_record)
+            continue
+        changes, field_errors = _compare_record_fields(
+            compare_fields, old_record, new_record, new, context
+        )
+        if field_errors:
+            diagnostics.extend(field_errors)
+        elif changes:
+            info = {
+                field_id: new_record.values[field_id]
+                for field_id in info_fields
+            }
+            changed.append(
+                ChangedRecord(
+                    key,
+                    old_record.row,
+                    new_record.row,
+                    tuple(changes),
+                    MappingProxyType(info),
+                )
+            )
+        else:
+            unchanged.append(key)
+
+    if any(d.severity is DiagnosticSeverity.ERROR for d in diagnostics):
+        return ComparisonResult(None, tuple(diagnostics))
+
+    removed = tuple(
+        record for key, record in old_records.items() if key not in new_records
+    )
+    summary = ComparisonSummary(
+        old_rows=len(old_records),
+        new_rows=len(new_records),
+        added=len(added),
+        removed=len(removed),
+        changed=len(changed),
+        unchanged=len(unchanged),
+        field_changes=sum(len(record.changes) for record in changed),
+    )
+    data = ComparisonData(
+        summary, tuple(added), removed, tuple(changed), tuple(unchanged)
+    )
+    return ComparisonResult(data, tuple(diagnostics))
+
+
+def _empty_source_diagnostics(
+    table: RawTable, non_empty_rows: int | None, allow_empty_new: bool
+) -> Iterator[Diagnostic]:
+    if non_empty_rows != 0:
+        return
+    yield Diagnostic(
+        DiagnosticSeverity.WARNING,
+        DiagnosticCode.EMPTY_SOURCE,
+        "Источник не содержит записей.",
+        source=table.source,
+        path=table.path,
+        sheet=table.sheet,
+    )
+    if table.source is DataSource.NEW and not allow_empty_new:
+        yield Diagnostic(
+            DiagnosticSeverity.ERROR,
+            DiagnosticCode.EMPTY_NEW_NOT_ALLOWED,
+            "Для сверки с пустой новой таблицей требуется явное разрешение.",
+            source=table.source,
+            path=table.path,
+            sheet=table.sheet,
+        )
+
+
+def _compare_record_fields(
+    fields: tuple[FieldConfig, ...],
+    old_record: NormalizedRecord,
+    new_record: NormalizedRecord,
+    new_table: RawTable,
+    context: Context,
+) -> tuple[list[FieldChange], list[Diagnostic]]:
+    changes: list[FieldChange] = []
+    errors: list[Diagnostic] = []
+    for field in fields:
+        before = old_record.values[field.id]
+        after = new_record.values[field.id]
+        if isinstance(before, InvalidInfo) or isinstance(after, InvalidInfo):
+            raise RuntimeError("В индексе ошибочное значение поля сравнения.")
+        if before == after:
+            continue
+
+        delta: Decimal | None = None
+        percent: Decimal | None = None
+        if field.type is FieldType.NUMBER:
+            calculation = _calculate_numeric_change(
+                context,
+                field,
+                before,
+                after,
+                key=new_record.key,
+                new_table=new_table,
+                new_row=new_record.row,
+            )
+            if isinstance(calculation, Diagnostic):
+                errors.append(calculation)
+                continue
+            delta, percent = calculation
+        changes.append(FieldChange(field.id, before, after, delta, percent))
+    return changes, errors
 
 
 def _build_table_index(
@@ -399,3 +561,82 @@ def _cell_address(row: int, column: int) -> str:
         column, offset = divmod(column - 1, 26)
         letters.append(chr(ord("A") + offset))
     return "".join(reversed(letters)) + str(row)
+
+
+def _new_numeric_context() -> Context:
+    """Создать независимый арифметический контекст для одной сверки."""
+    return Context(
+        prec=28,
+        rounding=ROUND_HALF_EVEN,
+        Emin=-999999,
+        Emax=999999,
+        capitals=1,
+        clamp=0,
+        flags=[],
+        traps=[
+            Clamped,
+            DivisionByZero,
+            FloatOperation,
+            InvalidOperation,
+            Overflow,
+            Underflow,
+        ],
+    )
+
+
+def _calculate_numeric_change(
+    context: Context,
+    field: FieldConfig,
+    before: NormalizedValue,
+    after: NormalizedValue,
+    *,
+    key: Key,
+    new_table: RawTable,
+    new_row: int,
+) -> tuple[Decimal | None, Decimal | None] | Diagnostic:
+    """Вычислить разность и долю после проверки таблиц и нормализации."""
+    if (
+        field.role is not FieldRole.COMPARE
+        or field.type is not FieldType.NUMBER
+    ):
+        return None, None
+    if before is None or after is None:
+        return None, None
+    if not isinstance(before, Decimal) or not isinstance(after, Decimal):
+        raise TypeError("Для расчёта требуются нормализованные числа Decimal.")
+    if not before.is_finite() or not after.is_finite():
+        raise ValueError("Для расчёта требуются конечные числа Decimal.")
+    if before == after:
+        return None, None
+
+    calculate_percent = field.percent and not before.is_zero()
+    percent = None
+    operation = "subtract"
+    try:
+        delta = context.subtract(after, before)
+        if calculate_percent:
+            operation = "divide"
+            percent = context.divide(delta, before)
+    except (
+        Clamped,
+        DivisionByZero,
+        InvalidOperation,
+        Overflow,
+        Underflow,
+    ) as exc:
+        column = new_table.columns[field.id]
+        return Diagnostic(
+            DiagnosticSeverity.ERROR,
+            DiagnosticCode.NUMERIC_CALCULATION_ERROR,
+            f"Ошибка операции {operation} для поля {field.id!r}: "
+            f"{type(exc).__name__}.",
+            source=new_table.source,
+            path=new_table.path,
+            sheet=new_table.sheet,
+            row=new_row,
+            column=column,
+            cell_address=_cell_address(new_row, column),
+            field_id=field.id,
+            normalized_key=key,
+        )
+    return delta, percent

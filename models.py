@@ -1,4 +1,4 @@
-"""Общие модели профилей, таблиц и диагностики TableDiff."""
+"""Общие модели профилей, таблиц, результатов и диагностики TableDiff."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -154,3 +154,51 @@ class NormalizedRecord:
     key: Key
     row: int
     values: Mapping[str, NormalizedValue | InvalidInfo]
+
+
+@dataclass(frozen=True)
+class FieldChange:
+    field_id: str
+    before: NormalizedValue
+    after: NormalizedValue
+    delta: Decimal | None = None
+    percent: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class ChangedRecord:
+    key: Key
+    old_row: int
+    new_row: int
+    changes: tuple[FieldChange, ...]
+    info: Mapping[str, NormalizedValue | InvalidInfo]
+
+
+@dataclass(frozen=True)
+class ComparisonSummary:
+    old_rows: int
+    new_rows: int
+    added: int
+    removed: int
+    changed: int
+    unchanged: int
+    field_changes: int
+
+
+@dataclass(frozen=True)
+class ComparisonData:
+    summary: ComparisonSummary
+    added: tuple[NormalizedRecord, ...]
+    removed: tuple[NormalizedRecord, ...]
+    changed: tuple[ChangedRecord, ...]
+    unchanged_keys: tuple[Key, ...]
+
+
+@dataclass(frozen=True)
+class ComparisonResult:
+    data: ComparisonData | None
+    diagnostics: tuple[Diagnostic, ...] = ()
+
+    @property
+    def success(self) -> bool:
+        return self.data is not None
