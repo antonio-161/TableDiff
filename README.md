@@ -21,7 +21,28 @@ TableDiff — разрабатываемый локальный инструме
 
 В заключительном прогоне Codex прошли 560 тестов в девяти модулях. В их числе 16 эталонных сценариев подэтапа 2.6. Результаты сравнения прайс-листов и заказов совпали с независимыми JSON-эталонами при четырёх вариантах порядка строк. Ещё восемь сценариев подтвердили диагностику ядра.
 
-Владелец принял подэтап 3.1 и согласовал архитектуру чтения XLSX. Следующий подэтап — подготовка специальных тестовых книг, переход к нему требует отдельного разрешения владельца. Производственная реализация `excel_io.py` ещё не начата.
+В рабочей версии этапа 3 доступны чтение XLSX и передача результата ядру. Обе штатные пары и девять отрицательных случаев проверяются через Python API. Специальные книги и ожидаемые результаты описаны в [матрице проверок](examples/STAGE3.md). Финальная приёмка этапа остаётся у владельца.
+
+Пример из корня проекта:
+
+```python
+from pathlib import Path
+
+from compare import compare_tables
+from config import load_profile
+from excel_io import read_table
+from models import DataSource
+
+profile = load_profile(Path("profiles/prices.json")).profile
+assert profile is not None
+old = read_table(Path("examples/data/prices_old.xlsx"), profile, source=DataSource.OLD)
+new = read_table(Path("examples/data/prices_new.xlsx"), profile, source=DataSource.NEW)
+if old.table is None or new.table is None:
+    print(old.diagnostics + new.diagnostics)
+else:
+    result = compare_tables(profile, old.table, new.table)
+    print(result.data.summary if result.data else result.diagnostics)
+```
 
 | Версия | Что запланировано |
 | --- | --- |

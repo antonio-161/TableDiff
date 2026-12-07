@@ -1,10 +1,12 @@
 """Общие модели профилей, таблиц, результатов и диагностики TableDiff."""
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 from enum import StrEnum
+from typing import Literal
 
 
 class FieldRole(StrEnum):
@@ -48,6 +50,16 @@ class DiagnosticCode(StrEnum):
     EXCEL_CELL_ERROR = "excel_cell_error"
     EMPTY_NEW_NOT_ALLOWED = "empty_new_not_allowed"
     NUMERIC_CALCULATION_ERROR = "numeric_calculation_error"
+    WORKBOOK_READ_ERROR = "workbook_read_error"
+    UNSUPPORTED_WORKBOOK_FORMAT = "unsupported_workbook_format"
+    INVALID_WORKBOOK = "invalid_workbook"
+    MISSING_SHEET = "missing_sheet"
+    UNSUPPORTED_SHEET_TYPE = "unsupported_sheet_type"
+    MISSING_COLUMN = "missing_column"
+    AMBIGUOUS_COLUMN = "ambiguous_column"
+    WORKBOOK_CHANGED_DURING_READ = "workbook_changed_during_read"
+    UNSUPPORTED_FORMULA_TYPE = "unsupported_formula_type"
+    INVALID_TABLE_RANGE = "invalid_table_range"
 
 
 @dataclass(frozen=True)
@@ -76,8 +88,67 @@ class ProfileConfig:
     fields: tuple[FieldConfig, ...]
 
 
+@dataclass(frozen=True)
+class ExcelDateValue:
+    raw_value: str
+    representation: Literal["serial", "iso"]
+    date_system: Literal["1900", "1904"] | None
+    calendar_date: date | None
+    has_nonzero_time: bool
+    has_timezone: bool = False
+
+    def __post_init__(self) -> None:
+        if self.calendar_date is not None and type(self.calendar_date) is not date:
+            raise TypeError("calendar_date должна содержать date или None")
+        if type(self.has_nonzero_time) is not bool or type(self.has_timezone) is not bool:
+            raise TypeError("Признаки времени и зоны должны быть bool")
+        expected = excel_date_parts(self.raw_value, self.representation, self.date_system)
+        if expected != (self.calendar_date, self.has_nonzero_time, self.has_timezone):
+            raise ValueError("Производные поля не соответствуют исходной дате")
+
+
+def excel_date_parts(
+    raw: str, representation: str, system: str | None
+) -> tuple[date | None, bool, bool]:
+    if representation == "serial":
+        if system not in ("1900", "1904") or not re.fullmatch(
+            r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", raw
+        ):
+            raise ValueError("Недопустимый серийный литерал или эпоха")
+        with localcontext() as context:
+            context.traps[InvalidOperation] = True
+            try:
+                value = Decimal(raw)
+            except InvalidOperation as exc:
+                raise ValueError("Серийный литерал превышает возможности Decimal") from exc
+        digits = value.as_tuple()
+        exponent = int(digits.exponent)
+        fractional = exponent < 0 and any(digits.digits[exponent:])
+        maximum = 2958465 if system == "1900" else 2957003
+        if value < 0 or value >= maximum + 1:
+            return None, fractional, False
+        day = int(value)
+        if system == "1900" and day in (0, 60):
+            return None, fractional, False
+        epoch = date(1904, 1, 1) if system == "1904" else date(1899, 12, 31)
+        offset = day - int(system == "1900" and day > 60)
+        return epoch + timedelta(days=offset), fractional, False
+    if representation != "iso" or system is not None:
+        raise ValueError("Недопустимое представление ISO или эпоха")
+    match = re.fullmatch(
+        r"(?P<day>[0-9]{4}-[0-9]{2}-[0-9]{2})(?:T(?P<clock>[0-9]{2}:[0-9]{2}:[0-9]{2})"
+        r"(?:\.(?P<fraction>[0-9]+))?(?P<zone>Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?)?", raw
+    )
+    if match is None:
+        raise ValueError("Недопустимая ISO-дата")
+    clock = time.fromisoformat(match["clock"]) if match["clock"] else time.min
+    nonzero = clock != time.min or bool((match["fraction"] or "").strip("0"))
+    return date.fromisoformat(match["day"]), nonzero, match["zone"] is not None
+
+
 type CellScalar = (
     str | int | float | Decimal | bool | date | datetime | time | timedelta
+    | ExcelDateValue
 )
 
 
@@ -93,6 +164,10 @@ class FormulaCell:
 
 
 type RawCell = CellScalar | ExcelCellError | FormulaCell | None
+
+
+def has_row_content(cells: Mapping[str, RawCell]) -> bool:
+    return any(value is not None for value in cells.values())
 
 
 @dataclass(frozen=True)
@@ -137,6 +212,7 @@ class Diagnostic:
     normalized_key: Key | None = None
     conflicting_rows: tuple[int, ...] = ()
     invalid_info: InvalidInfo | None = None
+    conflicting_columns: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -202,3 +278,9 @@ class ComparisonResult:
     @property
     def success(self) -> bool:
         return self.data is not None
+
+
+@dataclass(frozen=True)
+class TableReadResult:
+    table: RawTable | None
+    diagnostics: tuple[Diagnostic, ...] = ()

@@ -13,6 +13,7 @@ import pytest
 
 from compare import compare_tables
 from config import load_profile
+from excel_io import read_table
 from examples.generate_data import order_tables, price_tables
 from models import (
     ChangedRecord,
@@ -299,6 +300,7 @@ def _assert_summary(
     ("reverse_old", "shift_new"),
     [
         pytest.param(False, False, id="original"),
+        pytest.param(None, None, id="xlsx"),
         pytest.param(True, False, id="reverse-old"),
         pytest.param(False, True, id="shift-new"),
         pytest.param(True, True, id="reverse-old-shift-new"),
@@ -309,8 +311,8 @@ def test_comparison_matches_reference(
     generate_records: SourceGenerator,
     old_columns: Mapping[str, int],
     new_columns: Mapping[str, int],
-    reverse_old: bool,
-    shift_new: bool,
+    reverse_old: bool | None,
+    shift_new: bool | None,
 ) -> None:
     loaded = load_profile(ROOT / "profiles" / f"{scenario}.json")
     assert loaded.success, loaded.diagnostics
@@ -327,12 +329,23 @@ def test_comparison_matches_reference(
     old_records = records["old"]
     new_records = records["new"]
     fields = profile.fields
-    old = _raw_table(
-        DataSource.OLD, profile.old, old_columns, fields, old_records
-    )
-    new = _raw_table(
-        DataSource.NEW, profile.new, new_columns, fields, new_records
-    )
+    if reverse_old is None:
+        tables = []
+        for side, columns in ((DataSource.OLD, old_columns), (DataSource.NEW, new_columns)):
+            filename = ROOT / "examples" / "data" / f"{scenario}_{side.value}.xlsx"
+            reading = read_table(filename, profile, source=side)
+            assert reading.table is not None, reading.diagnostics
+            assert reading.diagnostics == () and reading.table.source == side
+            assert reading.table.path == str(filename) and reading.table.columns == columns
+            tables.append(reading.table)
+        old, new = tables
+    else:
+        old = _raw_table(
+            DataSource.OLD, profile.old, old_columns, fields, old_records
+        )
+        new = _raw_table(
+            DataSource.NEW, profile.new, new_columns, fields, new_records
+        )
     key_fields = [field for field in fields if field.role is FieldRole.KEY]
     old_rows = _source_rows(old_records, profile.old, key_fields)
     new_rows = _source_rows(new_records, profile.new, key_fields)

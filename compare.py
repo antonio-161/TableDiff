@@ -27,6 +27,8 @@ from models import (
     DiagnosticCode,
     DiagnosticSeverity,
     ExcelCellError,
+    ExcelDateValue,
+    has_row_content,
     FieldChange,
     FieldConfig,
     FieldRole,
@@ -222,7 +224,7 @@ def _build_table_index(
     rows_by_key: dict[Key, list[int]] = {}
     non_empty_rows = 0
     for row in table.rows:
-        if all(value is None for value in row.cells.values()):
+        if not has_row_content(row.cells):
             continue
         non_empty_rows += 1
 
@@ -507,6 +509,9 @@ def _normalize_scalar(
         if number is not None and number.is_finite():
             return number, None
     elif field.type is FieldType.DATE:
+        if isinstance(value, ExcelDateValue):
+            if value.calendar_date is not None and not value.has_nonzero_time and not value.has_timezone:
+                return value.calendar_date, None
         # datetime наследует date, поэтому сначала проверяем время.
         if isinstance(value, datetime):
             if value.time() == time.min:
