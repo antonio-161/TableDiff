@@ -21,7 +21,7 @@ TableDiff — разрабатываемый локальный инструме
 
 В заключительном прогоне Codex прошли 560 тестов в девяти модулях. В их числе 16 эталонных сценариев подэтапа 2.6. Результаты сравнения прайс-листов и заказов совпали с независимыми JSON-эталонами при четырёх вариантах порядка строк. Ещё восемь сценариев подтвердили диагностику ядра.
 
-В рабочей версии этапа 3 доступны чтение XLSX и передача результата ядру. Обе штатные пары и девять отрицательных случаев проверяются через Python API. Специальные книги и ожидаемые результаты описаны в [матрице проверок](examples/STAGE3.md). Финальная приёмка этапа остаётся у владельца.
+На принятом этапе 3 реализованы чтение XLSX и передача результата ядру. Обе штатные пары и девять отрицательных случаев проверяются через Python API. Специальные книги и ожидаемые результаты описаны в [матрице проверок](examples/STAGE3.md).
 
 Пример из корня проекта:
 
@@ -43,6 +43,21 @@ else:
     result = compare_tables(profile, old.table, new.table)
     print(result.data.summary if result.data else result.diagnostics)
 ```
+
+Этап 4 добавляет отдельную книгу со сводкой, изменениями, добавлениями, удалениями и диагностикой. Для сохранения результата успешной сверки из примера:
+
+```python
+from models import ReportContext
+from report import write_report
+
+context = ReportContext(Path("examples/data/prices_old.xlsx"),
+                        Path("examples/data/prices_new.xlsx"), Path("profiles/prices.json"))
+if old.table is not None and new.table is not None:
+    save_diagnostics = write_report(result, context, Path("prices-report.xlsx"), profile=profile)
+    print(save_diagnostics)
+```
+
+Для блокировки передайте `ComparisonResult(None, diagnostics)` и доступный профиль либо `None`. Правила порядка, типов и размещения приведены в [описании отчёта](ARCHITECTURE.md#9-формирование-отчёта).
 
 | Версия | Что запланировано |
 | --- | --- |

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
 from enum import StrEnum
+from pathlib import Path
 from typing import Literal
 
 
@@ -60,6 +61,12 @@ class DiagnosticCode(StrEnum):
     WORKBOOK_CHANGED_DURING_READ = "workbook_changed_during_read"
     UNSUPPORTED_FORMULA_TYPE = "unsupported_formula_type"
     INVALID_TABLE_RANGE = "invalid_table_range"
+    REPORT_WRITE_ERROR = "report_write_error"
+    REPORT_LIMIT_EXCEEDED = "report_limit_exceeded"
+    REPORT_EXISTS = "report_exists"
+    REPORT_REPLACE_REFUSED = "report_replace_refused"
+    REPORT_TARGET_CHANGED = "report_target_changed"
+    REPORT_CLEANUP_WARNING = "report_cleanup_warning"
 
 
 @dataclass(frozen=True)
@@ -284,3 +291,10 @@ class ComparisonResult:
 class TableReadResult:
     table: RawTable | None
     diagnostics: tuple[Diagnostic, ...] = ()
+
+
+@dataclass(frozen=True)
+class ReportContext:
+    old_path: Path
+    new_path: Path
+    profile_path: Path | None = None
