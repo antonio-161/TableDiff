@@ -13,8 +13,9 @@ import pytest
 from openpyxl import load_workbook
 
 import report
+from cli_runner import command, run_cli
 from compare import compare_tables
-from config import load_profile
+from config import load_profile, save_profile
 from excel_io import read_table
 from models import (
     ComparisonResult, DataSource, Diagnostic, DiagnosticCode as Code, DiagnosticSeverity,
@@ -48,9 +49,12 @@ def context_for(name: str) -> ReportContext:
                          ROOT / "profiles" / f"{name}.json")
 
 
-def saved(tmp_path: Path, context: ReportContext) -> Path:
-    result, profile = comparison(context)
+def saved(tmp_path: Path, context: ReportContext, cli_code: int | None = None) -> Path:
     path = tmp_path / "report.xlsx"
+    if cli_code is not None:
+        run_cli(command(context, path), cli_code)
+        return path
+    result, profile = comparison(context)
     assert write_report(result, context, path, profile=profile) == ()
     return path
 
@@ -62,7 +66,8 @@ def expected_value(value: object, kind: FieldType) -> object:
 
 
 @pytest.mark.parametrize("scenario", ["prices", "orders"])
-def test_reference(tmp_path: Path, scenario: str) -> None:
+@pytest.mark.parametrize("via_cli", [False, True], ids=["api", "cli"])
+def test_reference(tmp_path: Path, scenario: str, via_cli: bool) -> None:
     ctx = context_for(scenario)
     p = load_profile(ctx.profile_path).profile
     assert p
@@ -70,7 +75,7 @@ def test_reference(tmp_path: Path, scenario: str) -> None:
     keys = [f for f in p.fields if f.role == FieldRole.KEY]
     infos = [f for f in p.fields if f.role == FieldRole.INFO]
     fields = {f.id: f for f in p.fields}
-    with closing(load_workbook(saved(tmp_path, ctx))) as wb:
+    with closing(load_workbook(saved(tmp_path, ctx, 0 if via_cli else None))) as wb:
         assert wb.sheetnames == TITLES
         summary = dict(wb[TITLES[0]].values)
         assert summary["Статус"] == "Сверка выполнена"
@@ -112,9 +117,10 @@ def test_reference(tmp_path: Path, scenario: str) -> None:
         assert all(ws.freeze_panes == "A2" and ws.auto_filter.ref for ws in wb)
 
 
-def test_missing_profile(tmp_path: Path) -> None:
+@pytest.mark.parametrize("via_cli", [False, True], ids=["api", "cli"])
+def test_missing_profile(tmp_path: Path, via_cli: bool) -> None:
     ctx = replace(context_for("prices"), profile_path=tmp_path / "missing.json")
-    with closing(load_workbook(saved(tmp_path, ctx))) as wb:
+    with closing(load_workbook(saved(tmp_path, ctx, 3 if via_cli else None))) as wb:
         assert wb.sheetnames == TITLES
         summary = dict(wb[TITLES[0]].values)
         assert summary["Статус"] == "Сверка не выполнена"
@@ -127,12 +133,13 @@ def test_missing_profile(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
-def test_blocked_report(tmp_path: Path, case: dict) -> None:
+@pytest.mark.parametrize("via_cli", [False, True], ids=["api", "cli"])
+def test_blocked_report(tmp_path: Path, case: dict, via_cli: bool) -> None:
     name = case["scenario"]
     data = ROOT / "examples/data/invalid"
     ctx = ReportContext(data / f"{name}_valid.xlsx", data / (case["name"] + ".xlsx"),
                         ROOT / f"profiles/invalid_{name}.json")
-    with closing(load_workbook(saved(tmp_path, ctx))) as wb:
+    with closing(load_workbook(saved(tmp_path, ctx, 3 if via_cli else None))) as wb:
         summary = dict(wb[TITLES[0]].values)
         assert summary["Статус"] == "Сверка не выполнена" and all(summary[k] is None for k in COUNTERS)
         assert all(ws.max_row == 1 and ws.max_column > 1 for ws in wb.worksheets[1:4])
@@ -363,7 +370,8 @@ def test_failed_placement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     assert path.read_bytes() == before and list(tmp_path.iterdir()) == [path]
 
 
-def test_warning_from_real_input(tmp_path: Path) -> None:
+@pytest.mark.parametrize("via_cli", [False, True], ids=["api", "cli"])
+def test_warning_from_real_input(tmp_path: Path, via_cli: bool) -> None:
     from openpyxl import Workbook
 
     ctx = context_for("prices")
@@ -382,13 +390,19 @@ def test_warning_from_real_input(tmp_path: Path) -> None:
             ws.cell(config.header_row + 1, 2, 20 if side == DataSource.NEW else 10)
             ws.cell(config.header_row + 1, 3, "=1+1" if side == DataSource.NEW else "valid")
             wb.save(path)
-    first = read_table(ctx.old_path, p, source=DataSource.OLD)
-    second = read_table(ctx.new_path, p, source=DataSource.NEW)
-    assert first.table and second.table
-    result = compare_tables(p, first.table, second.table)
-    assert result.success and result.diagnostics
     path = tmp_path / "result.xlsx"
-    assert write_report(result, ctx, path, profile=p) == ()
+    if via_cli:
+        ctx = replace(ctx, profile_path=tmp_path / "profile.json")
+        assert save_profile(p, ctx.profile_path) == ()
+        outcome = run_cli(command(ctx, path), 0)
+        assert "formula_cache_missing" in outcome.stderr and "C4" in outcome.stderr
+    else:
+        first = read_table(ctx.old_path, p, source=DataSource.OLD)
+        second = read_table(ctx.new_path, p, source=DataSource.NEW)
+        assert first.table and second.table
+        result = compare_tables(p, first.table, second.table)
+        assert result.success and result.diagnostics
+        assert write_report(result, ctx, path, profile=p) == ()
     with closing(load_workbook(path)) as wb:
         d, = list(wb[TITLES[-1]].values)[1:]
         assert d[:2] == ("warning", "formula_cache_missing") and d[8] == "C4"

@@ -391,7 +391,11 @@ def read_table(path: Path, profile: ProfileConfig, *, source: DataSource) -> Tab
                 with decoding("Объявления книги и связи пакета"):
                     part = selected_part(z, req)
                 with decoding("Открытие снимка openpyxl"):
-                    wb = load_workbook(output, read_only=True, data_only=True, keep_links=False)
+                    try:
+                        wb = load_workbook(output, read_only=True, data_only=True, keep_links=False)
+                    except SyntaxError as exc:
+                        # Ошибка синтаксиса XML может исходить из любого парсера openpyxl.
+                        raise InvalidPackage(f"Повреждён XML книги: {exc}") from exc
                 stack.callback(req.cleanup, wb.close, "книга")
                 table = read_rows(z, part, wb, req)
             except ReadFailure as exc:
